@@ -230,34 +230,49 @@ const Cart = () => {
     navigate("/client/checkout");
   };
 
-  // Отладочная информация
-  console.log("=== CART DEBUG INFO ===");
-  console.log("Cart component rendering, cart state:", cart);
-  console.log("Cart length:", cart.length);
-  console.log("localStorage cart raw:", localStorage.getItem("cart"));
-  console.log(
-    "localStorage cart parsed:",
-    JSON.parse(localStorage.getItem("cart") || "[]")
-  );
-  console.log(
-    "Cart items details:",
-    cart.map((item) => ({
-      id: item.id,
-      name: item.name,
-      quantity: item.quantity,
-      photo: item.photo,
-      image: item.image,
-    }))
-  );
-  console.log("All localStorage keys:", Object.keys(localStorage));
-  console.log(
-    "All localStorage values:",
-    Object.keys(localStorage).map((key) => ({
-      key,
-      value: localStorage.getItem(key),
-    }))
-  );
-  console.log("=== END CART DEBUG ===");
+  // Очистка корзины и безопасный редирект в меню клиента
+  const handleClearAll = () => {
+    try {
+      const preservedKeys = [
+        "authToken",
+        "token",
+        "user",
+        "profile",
+        "client_profile",
+        "role",
+      ];
+
+      // Сохраняем важные ключи
+      const preserved = {};
+      preservedKeys.forEach((k) => {
+        const v = localStorage.getItem(k);
+        if (v !== null) preserved[k] = v;
+      });
+
+      // Удаляем только данные корзины/промо
+      localStorage.removeItem("cart");
+      localStorage.removeItem("appliedPromo");
+      localStorage.removeItem("clientOrdersDraft");
+
+      // Восстанавливаем сохранённые ключи (на случай, если где-то был clear ранее)
+      Object.keys(preserved).forEach((k) =>
+        localStorage.setItem(k, preserved[k])
+      );
+
+      setCart([]);
+      window.dispatchEvent(new CustomEvent("cartChanged"));
+      window.dispatchEvent(new CustomEvent("cartUpdated"));
+
+      // Редирект в клиентское меню
+      if (typeof window !== "undefined") {
+        window.location.href = "/client/menu";
+      } else {
+        navigate("/client/menu");
+      }
+    } catch (e) {
+      console.error("Clear cart error:", e);
+    }
+  };
 
   const goToMenu = (e) => {
     try {
@@ -566,7 +581,6 @@ const Cart = () => {
                   localStorage.getItem("cart") || "[]"
                 );
                 setCart(savedCart);
-                console.log("Manual cart refresh:", savedCart);
               }}
               className="refresh-cart-button"
               style={{
@@ -597,18 +611,9 @@ const Cart = () => {
             </button>
             <button
               onClick={() => {
-                console.log("=== MANUAL CART CHECK ===");
                 const savedCart = JSON.parse(
                   localStorage.getItem("cart") || "[]"
                 );
-                console.log("Manual check - savedCart:", savedCart);
-                console.log(
-                  "Manual check - savedCart length:",
-                  savedCart.length
-                );
-                console.log("Manual check - current cart state:", cart);
-                console.log("Manual check - current cart length:", cart.length);
-                console.log("=== END MANUAL CART CHECK ===");
                 alert(
                   `В localStorage: ${savedCart.length} товаров\nВ состоянии: ${cart.length} товаров`
                 );
@@ -617,16 +622,7 @@ const Cart = () => {
             >
               🔍 {t.checkData}
             </button>
-            <button
-              onClick={() => {
-                localStorage.clear();
-                setCart([]);
-                console.log("localStorage cleared!");
-                alert("localStorage очищен! Страница будет обновлена.");
-                window.location.reload();
-              }}
-              className="clear-storage-button"
-            >
+            <button onClick={handleClearAll} className="clear-storage-button">
               🗑️ {t.clearAll}
             </button>
             <a

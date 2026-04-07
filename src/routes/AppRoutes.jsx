@@ -5,6 +5,7 @@
 
 import { Routes, Route, Navigate } from "react-router-dom";
 import { lazy, Suspense } from "react";
+import { useAuth } from "../contexts/AuthContext";
 
 // Компоненты загрузки
 import LoadingSpinner from "../components/LoadingSpinner";
@@ -18,11 +19,11 @@ const AdminRoutes = lazy(() => import("./AdminRoutes"));
 const ChefRoutes = lazy(() => import("./ChefRoutes"));
 
 // Защищенный маршрут
-function ProtectedRoute({ children, requireAdmin = false }) {
-  const token = localStorage.getItem("authToken");
-  const role = localStorage.getItem("role");
-  const isAuthenticated = Boolean(token);
+function ProtectedRoute({ children, requireAdmin = false, allowedRoles = null }) {
+  const { isAuthenticated, user, loading } = useAuth();
   
+  if (loading) return <LoadingSpinner />;
+
   if (!isAuthenticated) {
     if (requireAdmin) {
       return <Navigate to="/admin/login" replace />;
@@ -30,8 +31,17 @@ function ProtectedRoute({ children, requireAdmin = false }) {
     return <Navigate to="/login" replace />;
   }
   
-  if (requireAdmin && role !== "admin") {
+  const normalizedRole = (user?.role || "").toString().toUpperCase();
+  const rolesToAllow = allowedRoles
+    ? allowedRoles.map((r) => r.toString().toUpperCase())
+    : null;
+
+  if (requireAdmin && normalizedRole !== "ADMIN") {
     return <Navigate to="/admin/login" replace />;
+  }
+
+  if (rolesToAllow && rolesToAllow.length > 0 && !rolesToAllow.includes(normalizedRole)) {
+    return <Navigate to="/" replace />;
   }
   
   return children;

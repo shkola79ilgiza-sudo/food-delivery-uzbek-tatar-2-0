@@ -79,6 +79,7 @@ const ClientMenu = () => {
   const [showClientNotifications, setShowClientNotifications] = useState(false);
   const [showDiabeticMenu, setShowDiabeticMenu] = useState(false);
   const [showHelpGuestRequests, setShowHelpGuestRequests] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   // Используем WebSocket для уведомлений клиента
   const { unreadCount, joinRoom, leaveRoom, addNotification } =
@@ -86,6 +87,22 @@ const ClientMenu = () => {
   const { t } = useLanguage();
   const { showSuccess, showError } = useToast();
   const navigate = useNavigate();
+
+  // Восстанавливаем скролл при возврате из паспорта блюда
+  useEffect(() => {
+    try {
+      const data = sessionStorage.getItem("clientMenuRestore");
+      if (data) {
+        const parsed = JSON.parse(data);
+        if (parsed?.scrollY != null) {
+          setTimeout(() => {
+            window.scrollTo({ top: parsed.scrollY, behavior: "auto" });
+          }, 0);
+        }
+        sessionStorage.removeItem("clientMenuRestore");
+      }
+    } catch {}
+  }, []);
 
   // Функция для переключения между разделами
   const switchToSection = (section) => {
@@ -467,7 +484,9 @@ const ClientMenu = () => {
 
   // Фильтрация и сортиро☕ка блюд
   const filteredDishes = dishes.filter(isDishMatchingFilters);
-  const sortedDishes = [...filteredDishes].sort((a, b) => {
+  const isZeroAfterFilters = filteredDishes.length === 0 && dishes.length > 0;
+  const visibleAfterFilters = isZeroAfterFilters ? dishes : filteredDishes;
+  const sortedDishes = [...visibleAfterFilters].sort((a, b) => {
     if (sortBy === "name") {
       return a.name.localeCompare(b.name);
     } else if (sortBy === "price-asc") {
@@ -1005,8 +1024,9 @@ const ClientMenu = () => {
         backgroundSize: "cover",
         backgroundPosition: "center",
         backgroundRepeat: "no-repeat",
-        backgroundAttachment: "fixed",
+        backgroundAttachment: "scroll",
         minHeight: "100vh",
+        width: "100%",
         padding: "20px",
         position: "relative",
       }}
@@ -1019,7 +1039,7 @@ const ClientMenu = () => {
           left: 0,
           right: 0,
           bottom: 0,
-          background: "rgba(0, 0, 0, 0.3)",
+          background: "rgba(0, 0, 0, 0.35)",
           backdropFilter: "blur(1px)",
           zIndex: 1,
         }}
@@ -1038,38 +1058,27 @@ const ClientMenu = () => {
           zIndex: 2,
         }}
       >
-        <h1>{t.menu}</h1>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "12px",
+            justifyContent: "space-between",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <button
+              aria-label="Открыть меню"
+              onClick={() => setDrawerOpen(true)}
+              className="modern-button light nav-button"
+              style={{ display: "flex", alignItems: "center", gap: "6px" }}
+            >
+              ≡
+            </button>
+            <h1 style={{ margin: 0 }}>{t.menu}</h1>
+          </div>
+        </div>
         <div className="client-menu-actions">
-          <button
-            onClick={() => {
-              const savedCart = JSON.parse(
-                localStorage.getItem("cart") || "[]"
-              );
-              setCart(savedCart);
-              console.log("Manual cart refresh from menu:", savedCart);
-            }}
-            className="modern-button light nav-button"
-            style={{ display: "flex", alignItems: "center", gap: "6px" }}
-          >
-            <AnimatedIcon name="refresh" size={20} animation="rotate" />
-            {t.refresh}
-          </button>
-          <button
-            onClick={clearLocalStorage}
-            className="modern-button light nav-button"
-            style={{ display: "flex", alignItems: "center", gap: "6px" }}
-          >
-            <AnimatedIcon name="delete" size={20} animation="shake" />
-            {t.clearAll}
-          </button>
-          <button
-            onClick={restoreDemoData}
-            className="modern-button light nav-button"
-            style={{ display: "flex", alignItems: "center", gap: "6px" }}
-          >
-            <AnimatedIcon name="refresh" size={20} animation="rotate" />
-            Восстановить блюда
-          </button>
           <button
             id="cart-button"
             onClick={() => {
@@ -1213,110 +1222,9 @@ const ClientMenu = () => {
             )}
           </button>
 
-          {/* Кнопка для тестиро☕ания у☕едомлений */}
-          <button
-            onClick={() => {
-              try {
-                const testNotification = {
-                  type: "test",
-                  title: "Тестовое уведомление",
-                  message: "Это тестовое уведомление для проверки системы",
-                  timestamp: new Date().toISOString(),
-                };
-                addNotification(testNotification);
-                showSuccess("Тестовое уведомление добавлено!");
-                console.log("Test notification added");
-              } catch (error) {
-                console.error("Error adding test notification:", error);
-                showError("Ошибка при добавлении уведомления");
-              }
-            }}
-            className="modern-button light nav-button"
-            style={{
-              background: "#007bff",
-              color: "white",
-              border: "none",
-              padding: "8px 12px",
-              borderRadius: "6px",
-              fontSize: "12px",
-              cursor: "pointer",
-              marginLeft: "10px",
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
-            }}
-          >
-            <AnimatedIcon name="test" size={16} animation="pulse" />
-            Тест уведомлений
-          </button>
-          <button
-            onClick={() => {
-              console.log("👨‍🍳 Cooking requests button clicked");
-              setShowCookingRequests(!showCookingRequests);
-            }}
-            className={`modern-button light nav-button ${
-              showCookingRequests ? "active" : ""
-            }`}
-            style={{ display: "flex", alignItems: "center", gap: "6px" }}
-          >
-            <AnimatedIcon name="chef" size={20} animation="rotate" />
-            Мои запросы
-          </button>
-          <button
-            onClick={() => {
-              console.log("🩺 Diabetic menu button clicked");
-              setShowDiabeticMenu(!showDiabeticMenu);
-            }}
-            className={`modern-button light nav-button ${
-              showDiabeticMenu ? "active" : ""
-            }`}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
-              cursor: "pointer",
-            }}
-          >
-            <span
-              style={{
-                pointerEvents: "none",
-                display: "flex",
-                alignItems: "center",
-              }}
-            >
-              <AnimatedIcon name="health" size={20} animation="glow" />
-            </span>
-            <span style={{ pointerEvents: "none" }}>Меню для диабетиков</span>
-          </button>
-          <button
-            onClick={() => {
-              console.log(
-                'Кнопка "Мои запросы на помощь" нажата. Текущее состояние:',
-                showHelpGuestRequests
-              );
-              setShowHelpGuestRequests(!showHelpGuestRequests);
-            }}
-            className={`modern-button light nav-button ${
-              showHelpGuestRequests ? "active" : ""
-            }`}
-            style={{ display: "flex", alignItems: "center", gap: "6px" }}
-          >
-            <AnimatedIcon name="cooking" size={20} animation="pulse" />
-            Мои запросы на помощь
-          </button>
+          {/* Кнопки, перенесённые в боковое меню: Мои запросы, Меню для диабетиков, Мои запросы на помощь, Заказы */}
           <div className="client-menu-nav">
-            <button
-              onClick={() => {
-                console.log("📋 Orders button clicked");
-                // Используем navigate для обеих сред
-                navigate("/client/orders");
-              }}
-              className="modern-button light nav-button"
-              style={{ display: "flex", alignItems: "center", gap: "6px" }}
-            >
-              <AnimatedIcon name="orders" size={20} animation="bounce" />
-              {t.orders}
-            </button>
+            {/* Заказы перенесены в боковое меню */}
             <button
               onClick={() => {
                 console.log("👤 Profile button clicked");
@@ -1329,17 +1237,113 @@ const ClientMenu = () => {
               <AnimatedIcon name="profile" size={20} animation="float" />
               {t.profile}
             </button>
-            <button
-              onClick={handleLogout}
-              className="modern-button red nav-button"
-              style={{ display: "flex", alignItems: "center", gap: "6px" }}
-            >
-              <AnimatedIcon name="logout" size={20} animation="shake" />
-              {t.logout}
-            </button>
+            {/* Выход перенесён в боковое меню */}
           </div>
         </div>
       </header>
+
+      {/* Боковое меню (drawer) */}
+      {drawerOpen && (
+        <>
+          <div
+            onClick={() => setDrawerOpen(false)}
+            style={{
+              position: "fixed",
+              inset: 0,
+              background: "rgba(0,0,0,0.35)",
+              zIndex: 9998,
+              backdropFilter: "blur(2px)",
+            }}
+          />
+          <aside
+            style={{
+              position: "fixed",
+              top: 0,
+              left: 0,
+              bottom: 0,
+              width: "280px",
+              background: "#fff",
+              boxShadow: "2px 0 16px rgba(0,0,0,0.15)",
+              zIndex: 9999,
+              padding: "16px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "8px",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "8px",
+              }}
+            >
+              <strong>Меню</strong>
+              <button
+                onClick={() => setDrawerOpen(false)}
+                className="modern-button light"
+              >
+                ✕
+              </button>
+            </div>
+            <button
+              className="modern-button light"
+              onClick={() => {
+                setShowCookingRequests(true);
+                setDrawerOpen(false);
+              }}
+            >
+              👨‍🍳 Мои запросы
+            </button>
+            <button
+              className="modern-button light"
+              onClick={() => {
+                setShowHelpGuestRequests(true);
+                setDrawerOpen(false);
+              }}
+            >
+              🍽️ Запросы на помощь
+            </button>
+            <button
+              className="modern-button light"
+              onClick={() => {
+                navigate("/client/orders");
+                setDrawerOpen(false);
+              }}
+            >
+              📦 Мои заказы
+            </button>
+            <button
+              className="modern-button light"
+              onClick={() => {
+                setShowDiabeticMenu(true);
+                setDrawerOpen(false);
+              }}
+            >
+              🩺 Меню для диабетиков
+            </button>
+            <button
+              className="modern-button light"
+              onClick={() => {
+                navigate("/client/profile");
+                setDrawerOpen(false);
+              }}
+            >
+              ⚙️ Настройки
+            </button>
+            <button
+              className="modern-button red"
+              onClick={() => {
+                setDrawerOpen(false);
+                handleLogout();
+              }}
+            >
+              ⎋ Выход
+            </button>
+          </aside>
+        </>
+      )}
 
       {!selectedCategory ? (
         // Показываем категории
@@ -2020,6 +2024,27 @@ const ClientMenu = () => {
                   </div>
                 </div>
               )}
+              {showFilters && (
+                <button
+                  onClick={() => setShowFilters(false)}
+                  style={{
+                    position: "fixed",
+                    right: "16px",
+                    bottom: "16px",
+                    zIndex: 9999,
+                    background: "linear-gradient(135deg, #4caf50, #2e7d32)",
+                    color: "#fff",
+                    border: "none",
+                    borderRadius: "24px",
+                    padding: "12px 18px",
+                    boxShadow: "0 6px 18px rgba(46,125,50,0.35)",
+                    fontWeight: "bold",
+                    cursor: "pointer",
+                  }}
+                >
+                  Применить фильтры
+                </button>
+              )}
 
               {/* Счетчик результато☕ */}
               <div
@@ -2033,9 +2058,24 @@ const ClientMenu = () => {
                   color: "#2c3e50",
                 }}
               >
-                Найдено блюд: <strong>{filteredDishes.length}</strong> из{" "}
+                Найдено блюд: <strong>{visibleAfterFilters.length}</strong> из{" "}
                 {dishes.length}
               </div>
+              {isZeroAfterFilters && (
+                <div
+                  style={{
+                    marginTop: "8px",
+                    padding: "8px 10px",
+                    background: "#fff3cd",
+                    border: "1px solid #ffeeba",
+                    borderRadius: "6px",
+                    color: "#856404",
+                    fontSize: "13px",
+                  }}
+                >
+                  Фильтры скрыли все результаты. Показаны все блюда категории.
+                </div>
+              )}
             </div>
 
             {/* Кнопка AI Рекомендации */}
@@ -2132,95 +2172,104 @@ const ClientMenu = () => {
                   flexWrap: "wrap",
                 }}
               >
-                <button
-                  onClick={() => setShowOrderAnalysis(!showOrderAnalysis)}
-                  style={{
-                    background: showOrderAnalysis
-                      ? "linear-gradient(135deg, #ff6b6b, #ff8e53)"
-                      : "linear-gradient(135deg, #17a2b8, #138496)",
-                    color: "white",
-                    border: "none",
-                    padding: "12px 24px",
-                    borderRadius: "12px",
-                    cursor: "pointer",
-                    fontSize: "16px",
-                    fontWeight: "bold",
-                    boxShadow: showOrderAnalysis
-                      ? "0 4px 15px rgba(255, 107, 107, 0.4)"
-                      : "0 4px 15px rgba(23, 162, 184, 0.4)",
-                    transition: "all 0.3s ease",
-                  }}
-                  onMouseEnter={(e) => {
-                    e.target.style.transform = "translateY(-2px)";
-                    if (showOrderAnalysis) {
-                      e.target.style.boxShadow =
-                        "0 6px 20px rgba(255, 107, 107, 0.6)";
-                    } else {
-                      e.target.style.boxShadow =
-                        "0 6px 20px rgba(23, 162, 184, 0.6)";
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    e.target.style.transform = "translateY(0)";
-                    if (showOrderAnalysis) {
-                      e.target.style.boxShadow =
-                        "0 4px 15px rgba(255, 107, 107, 0.4)";
-                    } else {
-                      e.target.style.boxShadow =
-                        "0 4px 15px rgba(23, 162, 184, 0.4)";
-                    }
-                  }}
-                >
-                  📊 Анализ заказов
-                </button>
+                {localStorage.getItem("role") === "admin" && (
+                  <button
+                    onClick={() => setShowOrderAnalysis(!showOrderAnalysis)}
+                    style={{
+                      background: showOrderAnalysis
+                        ? "linear-gradient(135deg, #ff6b6b, #ff8e53)"
+                        : "linear-gradient(135deg, #17a2b8, #138496)",
+                      color: "white",
+                      border: "none",
+                      padding: "12px 24px",
+                      borderRadius: "12px",
+                      cursor: "pointer",
+                      fontSize: "16px",
+                      fontWeight: "bold",
+                      boxShadow: showOrderAnalysis
+                        ? "0 4px 15px rgba(255, 107, 107, 0.4)"
+                        : "0 4px 15px rgba(23, 162, 184, 0.4)",
+                      transition: "all 0.3s ease",
+                    }}
+                    onMouseEnter={(e) => {
+                      e.target.style.transform = "translateY(-2px)";
+                      if (showOrderAnalysis) {
+                        e.target.style.boxShadow =
+                          "0 6px 20px rgba(255, 107, 107, 0.6)";
+                      } else {
+                        e.target.style.boxShadow =
+                          "0 6px 20px rgba(23, 162, 184, 0.6)";
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      e.target.style.transform = "translateY(0)";
+                      if (showOrderAnalysis) {
+                        e.target.style.boxShadow =
+                          "0 4px 15px rgba(255, 107, 107, 0.4)";
+                      } else {
+                        e.target.style.boxShadow =
+                          "0 4px 15px rgba(23, 162, 184, 0.4)";
+                      }
+                    }}
+                  >
+                    📊 Анализ заказов
+                  </button>
+                )}
 
-                <button
-                  onClick={() => {
-                    console.log('🎉 Клик по кнопке "AI-аналитика праздников"');
-                    console.log("🎉 Текущее состояние:", showHolidayAnalytics);
-                    setShowHolidayAnalytics(!showHolidayAnalytics);
-                  }}
-                  style={{
-                    background: showHolidayAnalytics
-                      ? "linear-gradient(135deg, #ff6b6b, #ff8e53)"
-                      : "linear-gradient(135deg, #28a745, #20c997)",
-                    color: "white",
-                    border: "none",
-                    padding: "12px 24px",
-                    borderRadius: "12px",
-                    cursor: "pointer",
-                    fontSize: "16px",
-                    fontWeight: "bold",
-                    boxShadow: showHolidayAnalytics
-                      ? "0 4px 15px rgba(255, 107, 107, 0.4)"
-                      : "0 4px 15px rgba(40, 167, 69, 0.4)",
-                    transition: "all 0.3s ease",
-                    pointerEvents: "auto",
-                    zIndex: 10,
-                  }}
-                  onMouseEnter={(e) => {
-                    e.target.style.transform = "translateY(-2px)";
-                    if (showHolidayAnalytics) {
-                      e.target.style.boxShadow =
-                        "0 6px 20px rgba(255, 107, 107, 0.6)";
-                    } else {
-                      e.target.style.boxShadow =
-                        "0 6px 20px rgba(40, 167, 69, 0.6)";
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    e.target.style.transform = "translateY(0)";
-                    if (showHolidayAnalytics) {
-                      e.target.style.boxShadow =
-                        "0 4px 15px rgba(255, 107, 107, 0.4)";
-                    } else {
-                      e.target.style.boxShadow =
-                        "0 4px 15px rgba(40, 167, 69, 0.4)";
-                    }
-                  }}
-                >
-                  🎉 AI-аналитика праздников
-                </button>
+                {localStorage.getItem("role") === "admin" && (
+                  <button
+                    onClick={() => {
+                      console.log(
+                        '🎉 Клик по кнопке "AI-аналитика праздников"'
+                      );
+                      console.log(
+                        "🎉 Текущее состояние:",
+                        showHolidayAnalytics
+                      );
+                      setShowHolidayAnalytics(!showHolidayAnalytics);
+                    }}
+                    style={{
+                      background: showHolidayAnalytics
+                        ? "linear-gradient(135deg, #ff6b6b, #ff8e53)"
+                        : "linear-gradient(135deg, #28a745, #20c997)",
+                      color: "white",
+                      border: "none",
+                      padding: "12px 24px",
+                      borderRadius: "12px",
+                      cursor: "pointer",
+                      fontSize: "16px",
+                      fontWeight: "bold",
+                      boxShadow: showHolidayAnalytics
+                        ? "0 4px 15px rgba(255, 107, 107, 0.4)"
+                        : "0 4px 15px rgba(40, 167, 69, 0.4)",
+                      transition: "all 0.3s ease",
+                      pointerEvents: "auto",
+                      zIndex: 10,
+                    }}
+                    onMouseEnter={(e) => {
+                      e.target.style.transform = "translateY(-2px)";
+                      if (showHolidayAnalytics) {
+                        e.target.style.boxShadow =
+                          "0 6px 20px rgba(255, 107, 107, 0.6)";
+                      } else {
+                        e.target.style.boxShadow =
+                          "0 6px 20px rgba(40, 167, 69, 0.6)";
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      e.target.style.transform = "translateY(0)";
+                      if (showHolidayAnalytics) {
+                        e.target.style.boxShadow =
+                          "0 4px 15px rgba(255, 107, 107, 0.4)";
+                      } else {
+                        e.target.style.boxShadow =
+                          "0 4px 15px rgba(40, 167, 69, 0.4)";
+                      }
+                    }}
+                  >
+                    🎉 AI-аналитика праздников
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -2419,15 +2468,36 @@ const ClientMenu = () => {
                         className="qr-button"
                         onClick={(e) => {
                           e.stopPropagation();
+                          // Сохраняем категорию и текущий скролл для возврата
+                          try {
+                            const returnState = {
+                              categoryId:
+                                selectedCategory?.id ||
+                                selectedCategory?.slug ||
+                                null,
+                              scrollY: window.scrollY,
+                              timestamp: Date.now(),
+                            };
+                            sessionStorage.setItem(
+                              "clientMenuReturn",
+                              JSON.stringify(returnState)
+                            );
+                          } catch {}
                           navigate(
                             `/dish/${
                               dish.chef?.id || dish.chefId || "unknown"
-                            }/${dish.id}/passport`
+                            }/${dish.id}/passport`,
+                            {
+                              state: {
+                                from: "/client/menu",
+                                categoryId: selectedCategory?.id || null,
+                              },
+                            }
                           );
                         }}
                         title="Паспорт блюда"
                       >
-                        ⭐
+                        📄
                       </button>
                       <button
                         className="quick-add-button"

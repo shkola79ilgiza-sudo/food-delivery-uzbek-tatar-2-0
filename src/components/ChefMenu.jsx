@@ -804,6 +804,7 @@ function ChefMenu() {
             description: dishDescription || "",
             price: Number(priceNumber.toFixed(2)),
             category_id: dishCategory,
+            category: dishCategory,
             photo: dishPhoto || null,
             ingredients: dishIngredients || "",
             cookingMethod: dishCookingMethod || "варка",
@@ -832,6 +833,15 @@ function ChefMenu() {
               `demo_menu_${chefId}`,
               JSON.stringify(updatedDishes)
             );
+            // Обновляем общий кэш блюд, чтобы клиент сразу увидел новые позиции
+            try {
+              const all = JSON.parse(localStorage.getItem("allDishes") || "[]");
+              const merged = [
+                ...all.filter((d) => d.id !== newDish.id),
+                ...updatedDishes,
+              ];
+              localStorage.setItem("allDishes", JSON.stringify(merged));
+            } catch {}
           } catch (error) {
             console.error("Error saving dish to localStorage:", error);
           }
@@ -951,6 +961,12 @@ function ChefMenu() {
           );
           console.log("✅ Блюдо удалено из состояния и localStorage");
           console.log("✅ Осталось блюд:", updatedDishes.length);
+          // Синхронизируем общий кэш блюд
+          try {
+            const all = JSON.parse(localStorage.getItem("allDishes") || "[]");
+            const merged = all.filter((d) => d.id !== target.id);
+            localStorage.setItem("allDishes", JSON.stringify(merged));
+          } catch {}
 
           // Обновляем модальное окно если оно открыто
           if (showCategoryModal) {
@@ -1143,6 +1159,15 @@ function ChefMenu() {
             JSON.stringify(updatedDishes)
           );
           console.log("✅ Блюдо обновлено в состоянии и localStorage");
+          // Синхронизируем общий кэш блюд
+          try {
+            const all = JSON.parse(localStorage.getItem("allDishes") || "[]");
+            const without = all.filter((d) => d.id !== editingDish.id);
+            localStorage.setItem(
+              "allDishes",
+              JSON.stringify([...without, ...updatedDishes])
+            );
+          } catch {}
 
           // Обновляем блюда в модальном окне
           const categoryDishes = updatedDishes.filter(
@@ -4087,89 +4112,6 @@ function ChefMenu() {
                 >
                   {showDishForm ? "❌ Закрыть форму" : "➕ Добавить блюдо"}
                 </button>
-
-                {/* Тестовая кнопка для быстрого доступа к галочке диабетического меню */}
-                <button
-                  onClick={() => {
-                    setShowDishForm(true);
-                    // Автоматически заполняем поля для тестирования
-                    setDishName("Тестовое блюдо для диабетиков");
-                    setDishDescription("Тестовое описание блюда");
-                    setDishPrice("250");
-                    setDishIngredients(
-                      "помидоры, огурцы, оливковое масло, листья салата"
-                    );
-                    setDishCookingMethod("сырой");
-                    console.log(
-                      "🧪 Тестовая кнопка: форма открыта, поля заполнены"
-                    );
-                  }}
-                  style={{
-                    background: "#ff9800",
-                    color: "white",
-                    border: "none",
-                    borderRadius: "12px",
-                    padding: "15px 20px",
-                    cursor: "pointer",
-                    fontSize: "14px",
-                    fontWeight: "bold",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    transition: "all 0.3s ease",
-                    boxShadow: "0 4px 15px rgba(255, 152, 0, 0.3)",
-                    minWidth: "180px",
-                    justifyContent: "center",
-                  }}
-                  onMouseEnter={(e) => {
-                    e.target.style.transform = "translateY(-2px)";
-                    e.target.style.boxShadow =
-                      "0 4px 12px rgba(255, 152, 0, 0.4)";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.target.style.transform = "translateY(0)";
-                    e.target.style.boxShadow =
-                      "0 2px 8px rgba(255, 152, 0, 0.3)";
-                  }}
-                >
-                  🧪 Тест галочки диабетиков
-                </button>
-
-                {/* Кнопка проверки этичности */}
-                {dishes.length > 0 && (
-                  <button
-                    onClick={() => setShowConscienceChecker(true)}
-                    style={{
-                      background: "linear-gradient(135deg, #9c27b0, #7b1fa2)",
-                      color: "white",
-                      border: "none",
-                      borderRadius: "12px",
-                      padding: "15px 20px",
-                      cursor: "pointer",
-                      fontSize: "14px",
-                      fontWeight: "bold",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "8px",
-                      transition: "all 0.3s ease",
-                      boxShadow: "0 4px 15px rgba(156, 39, 176, 0.3)",
-                      minWidth: "180px",
-                      justifyContent: "center",
-                    }}
-                    onMouseEnter={(e) => {
-                      e.target.style.transform = "translateY(-2px)";
-                      e.target.style.boxShadow =
-                        "0 4px 12px rgba(156, 39, 176, 0.4)";
-                    }}
-                    onMouseLeave={(e) => {
-                      e.target.style.transform = "translateY(0)";
-                      e.target.style.boxShadow =
-                        "0 2px 8px rgba(156, 39, 176, 0.3)";
-                    }}
-                  >
-                    🔍 Проверка этичности
-                  </button>
-                )}
 
                 {/* Кнопка: AI-Конструктор Праздничных Сет-Меню */}
                 {dishes.length > 0 && (

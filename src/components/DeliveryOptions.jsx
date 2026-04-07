@@ -7,7 +7,6 @@ const DeliveryOptions = ({ order, onDeliveryOptionChange }) => {
     order?.deliveryOption || "pickup"
   );
   const [deliveryAddress, setDeliveryAddress] = useState("");
-  const [deliveryRadius, setDeliveryRadius] = useState(10);
   const [estimatedDeliveryTime, setEstimatedDeliveryTime] = useState("");
   const [deliveryFee, setDeliveryFee] = useState(0);
   const [courierInfo, setCourierInfo] = useState(null);
@@ -24,16 +23,6 @@ const DeliveryOptions = ({ order, onDeliveryOptionChange }) => {
         color: "#4CAF50",
       },
       {
-        id: "chef_delivery",
-        name: "Доставка поваром",
-        icon: "👨‍🍳",
-        description: "Повар доставляет заказ лично",
-        fee: 100,
-        estimatedTime: "30-60 мин",
-        color: "#2196F3",
-        maxRadius: 15,
-      },
-      {
         id: "courier_partner",
         name: "Курьерская служба",
         icon: "🚚",
@@ -46,6 +35,27 @@ const DeliveryOptions = ({ order, onDeliveryOptionChange }) => {
     []
   );
 
+  // Если в заказе была ранее выбрана отключенная опция, принудительно переключаем на допустимую
+  useEffect(() => {
+    const exists = deliveryOptions.some((opt) => opt.id === selectedOption);
+    if (!exists) {
+      setSelectedOption("courier_partner");
+      onDeliveryOptionChange &&
+        onDeliveryOptionChange({
+          option: "courier_partner",
+          fee: 150,
+          estimatedTime: "45-90 мин",
+          address: deliveryAddress,
+          radius: 0,
+        });
+    }
+  }, [
+    deliveryOptions,
+    deliveryAddress,
+    onDeliveryOptionChange,
+    selectedOption,
+  ]);
+
   const calculateDeliveryDetails = useCallback(() => {
     const option = deliveryOptions.find((opt) => opt.id === selectedOption);
     if (!option) return;
@@ -53,15 +63,7 @@ const DeliveryOptions = ({ order, onDeliveryOptionChange }) => {
     let fee = option.fee;
     let estimatedTime = option.estimatedTime;
 
-    // Дополнительные расчеты для доставки поваром
-    if (selectedOption === "chef_delivery") {
-      if (deliveryRadius > 10) {
-        fee += Math.round((deliveryRadius - 10) * 10); // +10₽ за каждый км свыше 10
-      }
-      estimatedTime = `${30 + deliveryRadius * 2}-${
-        60 + deliveryRadius * 2
-      } мин`;
-    }
+    // Блок для ранее существовавшей опции удалён
 
     // Дополнительные расчеты для курьерской службы
     if (selectedOption === "courier_partner") {
@@ -77,7 +79,7 @@ const DeliveryOptions = ({ order, onDeliveryOptionChange }) => {
 
     setDeliveryFee(fee);
     setEstimatedDeliveryTime(estimatedTime);
-  }, [selectedOption, deliveryAddress, deliveryRadius, deliveryOptions]);
+  }, [selectedOption, deliveryAddress, deliveryOptions]);
 
   useEffect(() => {
     calculateDeliveryDetails();
@@ -93,7 +95,7 @@ const DeliveryOptions = ({ order, onDeliveryOptionChange }) => {
         fee: option.fee,
         estimatedTime: option.estimatedTime,
         address: deliveryAddress,
-        radius: deliveryRadius,
+        radius: 0,
       });
     }
   };
@@ -106,7 +108,7 @@ const DeliveryOptions = ({ order, onDeliveryOptionChange }) => {
         fee: deliveryFee,
         estimatedTime: estimatedDeliveryTime,
         address: address,
-        radius: deliveryRadius,
+        radius: 0,
       });
     }
   };
@@ -284,47 +286,7 @@ const DeliveryOptions = ({ order, onDeliveryOptionChange }) => {
           </div>
 
           {/* Радиус доставки (только для доставки поваром) */}
-          {selectedOption === "chef_delivery" && (
-            <div style={{ marginBottom: "15px" }}>
-              <label
-                style={{
-                  display: "block",
-                  marginBottom: "8px",
-                  fontSize: "14px",
-                  fontWeight: "bold",
-                  color: "#333",
-                }}
-              >
-                Радиус доставки: {deliveryRadius} км
-              </label>
-              <input
-                type="range"
-                min="5"
-                max="25"
-                value={deliveryRadius}
-                onChange={(e) => setDeliveryRadius(parseInt(e.target.value))}
-                style={{
-                  width: "100%",
-                  height: "6px",
-                  borderRadius: "3px",
-                  background: "#e0e0e0",
-                  outline: "none",
-                }}
-              />
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  fontSize: "12px",
-                  color: "#666",
-                  marginTop: "5px",
-                }}
-              >
-                <span>5 км</span>
-                <span>25 км</span>
-              </div>
-            </div>
-          )}
+          {/* Слайдер радиуса удалён вместе с опцией доставки поваром */}
 
           {/* Назначение курьера */}
           {selectedOption === "courier_partner" && (
@@ -420,11 +382,7 @@ const DeliveryOptions = ({ order, onDeliveryOptionChange }) => {
               <strong>Адрес:</strong> {deliveryAddress}
             </div>
           )}
-          {selectedOption === "chef_delivery" && (
-            <div>
-              <strong>Радиус:</strong> {deliveryRadius} км
-            </div>
-          )}
+          {/* Радиус больше не отображается, опция повара удалена */}
         </div>
       </div>
 

@@ -3,6 +3,29 @@ import { login as apiLogin, register as apiRegister, getProfile as apiGetProfile
 
 const AuthContext = createContext();
 
+const DEMO_SESSION_KEY = "demo_session_user";
+
+function readDemoSession() {
+  try {
+    const raw = sessionStorage.getItem(DEMO_SESSION_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeDemoSession(user) {
+  try {
+    sessionStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(user));
+  } catch {}
+}
+
+function clearDemoSession() {
+  try {
+    sessionStorage.removeItem(DEMO_SESSION_KEY);
+  } catch {}
+}
+
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {
@@ -19,27 +42,23 @@ export const AuthProvider = ({ children }) => {
   // Проверка авторизации при загрузке
   useEffect(() => {
     const checkAuth = async () => {
-      const token = localStorage.getItem('authToken');
-      const role = localStorage.getItem('role');
-      const userId = localStorage.getItem('chefId') || localStorage.getItem('clientId');
-      
-      if (!token) {
-        setLoading(false);
-        return;
-      }
-
       try {
-        // Для mock режима восстанавливаем пользователя из localStorage
-        const userData = {
-          id: userId,
-          role: role?.toUpperCase() || 'CLIENT',
-          email: localStorage.getItem('chefEmail') || localStorage.getItem('userEmail'),
-        };
-        setUser(userData);
+        /**
+         * Production: cookie-based session (httpOnly cookies).
+         * If backend session exists, /me returns current user.
+         */
+        const response = await apiGetProfile();
+        if (response?.success && response.user) {
+          setUser(response.user);
+          return;
+        }
+
+        // Demo fallback: keep minimal session in sessionStorage (no JWT)
+        const demoUser = readDemoSession();
+        if (demoUser) setUser(demoUser);
       } catch (err) {
         console.error('Auth check failed:', err);
-        localStorage.removeItem('authToken');
-        localStorage.removeItem('role');
+        clearDemoSession();
       } finally {
         setLoading(false);
       }
@@ -60,6 +79,8 @@ export const AuthProvider = ({ children }) => {
           role: userData.role?.toUpperCase() || 'CLIENT',
         };
         setUser(user);
+        // Demo-compatible session storage (no tokens)
+        writeDemoSession(user);
         return { user };
       } else {
         throw new Error(response.error || 'Ошибка регистрации');
@@ -91,23 +112,10 @@ export const AuthProvider = ({ children }) => {
           email: email,
           role: response.role?.toUpperCase() || role.toUpperCase(),
         };
-        
-        // Сохраняем данные в localStorage для роутинга
-        if (response.token) {
-          localStorage.setItem('authToken', response.token);
-        }
-        if (user.role === 'CHEF') {
-          localStorage.setItem('chefId', user.id);
-          localStorage.setItem('role', 'chef');
-        } else if (user.role === 'CLIENT') {
-          localStorage.setItem('userId', user.id);
-          localStorage.setItem('role', 'client');
-        } else if (user.role === 'ADMIN') {
-          localStorage.setItem('userId', user.id);
-          localStorage.setItem('role', 'admin');
-        }
-        
+
         setUser(user);
+        // Demo-compatible session storage (no tokens)
+        writeDemoSession(user);
         return { user };
       } else {
         throw new Error(response.error || 'Ошибка входа');
@@ -122,16 +130,7 @@ export const AuthProvider = ({ children }) => {
 
   // Логаут
   const logout = () => {
-    // Очищаем все данные аутентификации из localStorage
-    const authKeys = [
-      'authToken', 'role', 'chefId', 'clientId', 'userId',
-      'chefEmail', 'chefPassword', 'clientEmail', 'clientPassword'
-    ];
-    
-    authKeys.forEach(key => {
-      localStorage.removeItem(key);
-    });
-    
+    clearDemoSession();
     setUser(null);
     setError(null);
   };

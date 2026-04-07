@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useCallback } from "react";
 import QRCode from "qrcode";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import Rating from "./Rating";
 
 const DishPassport = () => {
   const { dishId, chefId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const [dish, setDish] = useState(null);
   const [chef, setChef] = useState(null);
   const [chefRating, setChefRating] = useState(0);
@@ -216,7 +217,24 @@ const DishPassport = () => {
   return (
     <div className="dish-passport">
       <div className="passport-header">
-        <button onClick={() => navigate(-1)} className="back-button">
+        <button
+          onClick={() => {
+            // Пытаемся вернуться назад, сохранив состояние списка
+            try {
+              const ret = sessionStorage.getItem("clientMenuReturn");
+              if (ret) {
+                // помечаем, что нужно восстановить
+                sessionStorage.setItem("clientMenuRestore", ret);
+              }
+            } catch {}
+            if (window.history.length > 1) {
+              navigate(-1);
+            } else {
+              navigate("/client/menu", { replace: true });
+            }
+          }}
+          className="back-button"
+        >
           ← Назад
         </button>
         <h1 style={{ color: "#000000" }}>📋 Паспорт блюда</h1>
@@ -235,7 +253,10 @@ const DishPassport = () => {
             {dish.image || dish.photo ? (
               <img src={dish.image || dish.photo} alt={dish.name} />
             ) : (
-              <div className="no-image">🍽️</div>
+              <img
+                src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=1200&auto=format&fit=crop"
+                alt={dish.name}
+              />
             )}
           </div>
           <div className="dish-details">
@@ -312,9 +333,26 @@ const DishPassport = () => {
           <h3>🥗 Ингредиенты и питательная ценность</h3>
           <div className="ingredients">
             <h4>Ингредиенты:</h4>
-            <p className="ingredients-text">
-              {dish.ingredients || "Не указаны"}
-            </p>
+            {Array.isArray(dish.ingredients) ? (
+              <ul className="ingredients-list">
+                {dish.ingredients.map((ing, idx) => (
+                  <li key={idx}>
+                    {typeof ing === "string" ? ing : ing?.name || "Ингредиент"}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <ul className="ingredients-list">
+                {(dish.ingredients || "Не указаны")
+                  .toString()
+                  .split(/[,;\n]+/)
+                  .map((s) => s.trim())
+                  .filter(Boolean)
+                  .map((item, idx) => (
+                    <li key={idx}>{item}</li>
+                  ))}
+              </ul>
+            )}
           </div>
           <div className="nutrition-grid">
             <div className="nutrition-item">
@@ -334,6 +372,10 @@ const DishPassport = () => {
             <div className="nutrition-item">
               <span className="nutrition-label">Жиры:</span>
               <span className="nutrition-value">{dish.fat || "Н/Д"} г</span>
+            </div>
+            <div className="nutrition-item">
+              <span className="nutrition-label">Вес порции:</span>
+              <span className="nutrition-value">{dish.weight || "350"} г</span>
             </div>
           </div>
         </div>

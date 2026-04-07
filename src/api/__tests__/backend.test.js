@@ -11,13 +11,11 @@ global.fetch = jest.fn();
 describe('Backend API Client', () => {
   beforeEach(() => {
     fetch.mockClear();
-    localStorage.clear();
   });
 
   describe('Auth API', () => {
     test('should register user successfully', async () => {
       const mockResponse = {
-        token: 'test-token',
         user: {
           id: '1',
           email: 'test@test.com',
@@ -45,6 +43,7 @@ describe('Backend API Client', () => {
           headers: expect.objectContaining({
             'Content-Type': 'application/json'
           }),
+          credentials: 'include',
           body: expect.any(String)
         })
       );
@@ -54,7 +53,6 @@ describe('Backend API Client', () => {
 
     test('should login user successfully', async () => {
       const mockResponse = {
-        token: 'test-token',
         user: {
           id: '1',
           email: 'test@test.com'
@@ -71,7 +69,8 @@ describe('Backend API Client', () => {
       expect(fetch).toHaveBeenCalledWith(
         'http://localhost:3001/api/auth/login',
         expect.objectContaining({
-          method: 'POST'
+          method: 'POST',
+          credentials: 'include'
         })
       );
 
@@ -130,9 +129,7 @@ describe('Backend API Client', () => {
       expect(result).toEqual(mockDish);
     });
 
-    test('should create dish with auth token', async () => {
-      localStorage.setItem('auth_token', 'test-token');
-
+    test('should create dish with cookies (credentials)', async () => {
       const mockDish = { id: '1', name: 'New Dish', price: 500 };
 
       fetch.mockResolvedValueOnce({
@@ -153,8 +150,9 @@ describe('Backend API Client', () => {
         expect.objectContaining({
           method: 'POST',
           headers: expect.objectContaining({
-            'Authorization': 'Bearer test-token'
-          })
+            'Content-Type': 'application/json'
+          }),
+          credentials: 'include'
         })
       );
 
@@ -163,10 +161,6 @@ describe('Backend API Client', () => {
   });
 
   describe('Orders API', () => {
-    beforeEach(() => {
-      localStorage.setItem('auth_token', 'test-token');
-    });
-
     test('should create order', async () => {
       const mockOrder = {
         id: 'order-123',
@@ -193,9 +187,7 @@ describe('Backend API Client', () => {
         'http://localhost:3001/api/orders',
         expect.objectContaining({
           method: 'POST',
-          headers: expect.objectContaining({
-            'Authorization': 'Bearer test-token'
-          })
+          credentials: 'include'
         })
       );
 
@@ -218,9 +210,7 @@ describe('Backend API Client', () => {
       expect(fetch).toHaveBeenCalledWith(
         'http://localhost:3001/api/orders/my/orders',
         expect.objectContaining({
-          headers: expect.objectContaining({
-            'Authorization': 'Bearer test-token'
-          })
+          credentials: 'include'
         })
       );
 

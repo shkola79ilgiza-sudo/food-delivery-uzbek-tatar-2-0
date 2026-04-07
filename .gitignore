@@ -7,6 +7,9 @@ yarn-error.log*
 # Production build
 build/
 
+# Local archives
+*.zip
+
 # Environment variables
 .env
 .env.local

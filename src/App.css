@@ -1272,6 +1272,18 @@ a {
 a:hover {
   color: #e64a19;
 }
+/* Reset default page paddings to avoid background gaps */
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+
+/* Ensure client menu background spans full width */
+.client-menu-container {
+  width: 100%;
+}
+/* revert viewport/overflow adjustments */
 /* ===== Контент по центру ===== */
 .ContentWrapper {
   display: flex;

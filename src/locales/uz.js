@@ -66,6 +66,15 @@ export const uz = {
   desserts: 'Desertlar',
   beverages: 'Ichimliklar',
   dietMenu: 'Diet menyu',
+  tatarCuisine: 'Tatar taomlari',
+  semiFinished: 'Yarim tayyor mahsulotlar',
+  bakery: 'Pishiriqlar',
+  brandProducts: 'Brend mahsulotlar',
+  preparations: 'Tayyorlovlar',
+  clientCooking: 'Mijoz mahsulotlari bilan pishirish',
+  masterClass: 'Pazandalik master-klass',
+  helpGuest: 'Mehmonlar kelguncha yordam',
+  farmersMarket: 'Fermer bozori',
 
   // Cart
   cartEmpty: 'Savatcha boʻsh',

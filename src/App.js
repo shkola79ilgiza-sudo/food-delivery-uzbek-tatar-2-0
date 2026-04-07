@@ -48,12 +48,12 @@ import TestShareNutrition from "./components/TestShareNutrition";
 import TestSmartTagging from "./components/TestSmartTagging";
 import SmartNotifications from "./components/SmartNotifications";
 import RealTimeAnalytics from "./components/RealTimeAnalytics";
+import { useAuth } from "./contexts/AuthContext";
 
-function ProtectedRoute({ children, requireAdmin = false }) {
-  const token = localStorage.getItem("authToken");
-  const role = localStorage.getItem("role");
-  const isAuthenticated = Boolean(token);
+function ProtectedRoute({ children, requireAdmin = false, allowedRoles = null }) {
+  const { isAuthenticated, user, loading } = useAuth();
 
+  if (loading) return null;
   if (!isAuthenticated) {
     if (requireAdmin) {
       return <Navigate to="/admin/login" replace />;
@@ -61,17 +61,25 @@ function ProtectedRoute({ children, requireAdmin = false }) {
     return <Navigate to="/login" replace />;
   }
 
-  if (requireAdmin && role !== "admin") {
+  const normalizedRole = (user?.role || "").toString().toUpperCase();
+  const rolesToAllow = allowedRoles
+    ? allowedRoles.map((r) => r.toString().toUpperCase())
+    : null;
+
+  if (requireAdmin && normalizedRole !== "ADMIN") {
     return <Navigate to="/admin/login" replace />;
+  }
+
+  if (rolesToAllow && rolesToAllow.length > 0 && !rolesToAllow.includes(normalizedRole)) {
+    return <Navigate to="/" replace />;
   }
 
   return children;
 }
 
 function App() {
-  // Определяем basename в зависимости от окружения
-  const basename =
-    process.env.NODE_ENV === "production" ? "/Food-Delivery" : "";
+  // CRA автоматически выставляет PUBLIC_URL из package.json "homepage"
+  const basename = process.env.PUBLIC_URL || "";
 
   return (
     <ErrorBoundary>
@@ -87,7 +95,6 @@ function App() {
                         {/* Маршрутизация */}
                         <Routes>
                           <Route path="/" element={<Home />} />
-                          <Route path="/Food-Delivery" element={<Home />} />
                           <Route path="/guest/menu" element={<GuestMenu />} />
 
                           {/* Поварские маршруты */}

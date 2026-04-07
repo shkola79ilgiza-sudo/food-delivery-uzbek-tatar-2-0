@@ -22,8 +22,17 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: "18"
+          node-version: "20"
           cache: "npm"
+
+      - name: Debug environment
+        shell: bash
+        run: |
+          set -euxo pipefail
+          node -v
+          npm -v
+          pwd
+          ls -la
 
       - name: Install dependencies
         run: npm ci
@@ -31,31 +40,34 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Deploy to gh-pages branch (git)
+      - name: Debug build output
         shell: bash
         run: |
-          set -euo pipefail
+          set -euxo pipefail
+          ls -la build || true
+          ls -la build/static || true
 
-          if [ ! -d build ]; then
-            echo "Missing build/ directory; build step likely failed."
-            exit 1
-          fi
-
+      - name: Prepare gh-pages branch
+        shell: bash
+        run: |
+          set -euxo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-
-          # Create (or reset) gh-pages to contain only build output
           git checkout --orphan gh-pages
           git rm -rf . >/dev/null 2>&1 || true
           cp -R build/* .
           touch .nojekyll
-
-          # Ensure SPA routing works on GitHub Pages
           cp index.html 404.html
-
           git add -A
+          git status --porcelain
           git commit -m "Deploy to GitHub Pages"
 
+      - name: Push gh-pages branch
+        shell: bash
+        run: |
+          set -euxo pipefail
+          git remote -v
+          git branch --show-current
           git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
